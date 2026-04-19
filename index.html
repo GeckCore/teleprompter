@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teleprompter Minimalista</title>
+    <title>Teleprompter RSVP | Minimal</title>
     <style>
-        * { box-sizing: border-box; }
+        /* Reset y estética minimalista/brutalista */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            margin: 0;
-            padding: 0;
             background-color: #000000;
             color: #FFFFFF;
             font-family: 'Courier New', Courier, monospace;
@@ -19,52 +18,107 @@
             height: 100vh;
             flex-direction: column;
         }
+
+        /* Contenedor principal de configuración */
         #setup {
             display: flex;
             flex-direction: column;
             width: 90%;
             max-width: 800px;
             gap: 20px;
+            z-index: 10;
         }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #FFFFFF;
+            padding-bottom: 10px;
+        }
+        
+        h1 { font-size: 1.5rem; text-transform: uppercase; letter-spacing: 2px; }
+
         textarea {
-            background: #0a0a0a;
-            color: #ffffff;
+            background: #000000;
+            color: #FFFFFF;
             border: 2px solid #333333;
             padding: 15px;
             font-size: 1.2rem;
-            height: 300px;
+            height: 40vh;
             resize: none;
             font-family: inherit;
+            transition: border-color 0.2s;
         }
-        textarea:focus { outline: none; border-color: #ffffff; }
+        textarea:focus { outline: none; border-color: #FFFFFF; }
+
         .controls {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 20px;
+            flex-wrap: wrap;
         }
-        label { font-size: 1.2rem; font-weight: bold; }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label { font-size: 1rem; font-weight: bold; text-transform: uppercase; }
+
         input[type="number"] {
-            background: #0a0a0a;
-            color: #ffffff;
-            border: 2px solid #333;
+            background: #000000;
+            color: #FFFFFF;
+            border: 2px solid #333333;
             padding: 10px;
             font-size: 1.2rem;
             width: 100px;
             text-align: center;
+            font-family: inherit;
         }
+        input[type="number"]:focus { outline: none; border-color: #FFFFFF; }
+
         button {
             background: #000000;
-            color: #ffffff;
-            border: 2px solid #ffffff;
-            padding: 10px 30px;
-            font-size: 1.2rem;
+            color: #FFFFFF;
+            border: 2px solid #FFFFFF;
+            padding: 12px 24px;
+            font-size: 1rem;
             cursor: pointer;
             text-transform: uppercase;
             font-weight: bold;
-            transition: all 0.2s;
+            font-family: inherit;
+            transition: all 0.15s ease;
         }
-        button:hover { background: #ffffff; color: #000000; }
+        button:hover { background: #FFFFFF; color: #000000; }
+        
+        .btn-secondary { border-color: #555555; color: #AAAAAA; }
+        .btn-secondary:hover { background: #555555; color: #FFFFFF; }
+
+        /* Modal de Instrucciones */
+        #helpModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            border: 2px solid #FFFFFF;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            background: #000000;
+        }
+        .modal-content h2 { margin-bottom: 20px; text-transform: uppercase; }
+        .modal-content ul { list-style: square; margin-left: 20px; margin-bottom: 20px; line-height: 1.6; }
+        .modal-content li { margin-bottom: 10px; }
+
+        /* Pantalla de Reproducción */
         #display {
             display: none;
             font-size: 8vw;
@@ -74,45 +128,105 @@
             cursor: pointer;
             width: 100%;
             height: 100%;
-            display: flex;
             justify-content: center;
             align-items: center;
+            background: #000000;
+            transition: opacity 0.2s;
+        }
+        .paused { opacity: 0.3; }
+
+        /* Sistema RSVP: Resalte de letra pivote */
+        .pivot { color: #FF0000; }
+        
+        @media (max-width: 600px) {
+            #display { font-size: 12vw; }
+            .controls { flex-direction: column; align-items: stretch; }
         }
     </style>
 </head>
 <body>
 
+    <!-- Menú de Configuración -->
     <div id="setup">
-        <textarea id="scriptText" placeholder="Pega tu guion aquí..."></textarea>
+        <header>
+            <h1>Teleprompter RSVP</h1>
+            <button class="btn-secondary" onclick="toggleHelp(true)">Instrucciones</button>
+        </header>
+
+        <textarea id="scriptText" placeholder="Pega tu guion aquí. El sistema calculará el pivote visual de cada palabra..."></textarea>
+        
         <div class="controls">
-            <div>
-                <label for="wpm">WPM (Velocidad): </label>
+            <div class="control-group">
+                <label for="wpm">Velocidad (WPM):</label>
                 <input type="number" id="wpm" value="250" min="50" max="1000">
             </div>
-            <button onclick="startPrompter()">Iniciar</button>
+            <button onclick="startPrompter()">Iniciar Lectura</button>
         </div>
     </div>
 
-    <div id="display" style="display: none;"></div>
+    <!-- Modal de Ayuda -->
+    <div id="helpModal">
+        <div class="modal-content">
+            <h2>Funcionamiento</h2>
+            <ul>
+                <li><strong>RSVP Visual:</strong> Las palabras aparecen una a una en el centro. La letra en rojo es el punto de enfoque óptico; mantén la vista ahí para leer sin mover los ojos.</li>
+                <li><strong>Un clic:</strong> Pausa o reanuda la reproducción. El texto se atenuará cuando esté pausado.</li>
+                <li><strong>Doble clic:</strong> Detiene la lectura por completo y devuelve al menú principal.</li>
+                <li><strong>Ajuste inteligente:</strong> El sistema añade micro-pausas automáticas tras comas y puntos para respetar la entonación.</li>
+            </ul>
+            <button onclick="toggleHelp(false)">Entendido</button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Proyección -->
+    <div id="display"></div>
 
     <script>
+        // Variables globales
         let words = [];
         let currentIndex = 0;
         let timer = null;
         let isPlaying = false;
         let wpm = 250;
+        let clickTimer = null; // Para discriminar clic simple de doble clic
+
+        // Elementos del DOM
+        const displayEl = document.getElementById('display');
+        const setupEl = document.getElementById('setup');
+        const helpModal = document.getElementById('helpModal');
+
+        function toggleHelp(show) {
+            helpModal.style.display = show ? 'flex' : 'none';
+        }
+
+        function formatWordRSVP(word) {
+            // Calcula el centro óptico para resaltarlo (técnica RSVP)
+            if (word.length === 1) return `<span class="pivot">${word}</span>`;
+            
+            // Fórmula estándar simplificada para encontrar la letra pivote
+            const pivotIndex = Math.ceil(word.length / 2) - 1;
+            
+            const start = word.slice(0, pivotIndex);
+            const pivot = word[pivotIndex];
+            const end = word.slice(pivotIndex + 1);
+            
+            return `${start}<span class="pivot">${pivot}</span>${end}`;
+        }
 
         function startPrompter() {
             const text = document.getElementById('scriptText').value.trim();
             if (!text) return;
             
-            words = text.split(/\s+/);
+            // Separar por espacios y saltos de línea, ignorando espacios en blanco múltiples
+            words = text.split(/\s+/).filter(w => w.length > 0);
+            if (words.length === 0) return;
+
             currentIndex = 0;
             wpm = parseInt(document.getElementById('wpm').value) || 250;
             
-            document.getElementById('setup').style.display = 'none';
-            const displayEl = document.getElementById('display');
+            setupEl.style.display = 'none';
             displayEl.style.display = 'flex';
+            displayEl.classList.remove('paused');
             
             play();
         }
@@ -122,17 +236,23 @@
                 stop();
                 return;
             }
+            
             isPlaying = true;
+            displayEl.classList.remove('paused');
             
             let currentWord = words[currentIndex];
             let msPerWord = 60000 / wpm;
 
-            // Añadir un poco de pausa extra si la palabra termina en punto o coma
-            if (currentWord.endsWith('.') || currentWord.endsWith(',') || currentWord.endsWith(':')) {
-                msPerWord *= 1.5; 
+            // Retardo dinámico por puntuación
+            const lastChar = currentWord.slice(-1);
+            if (['.', ':', ';', '?', '!'].includes(lastChar)) {
+                msPerWord *= 2.0; 
+            } else if (lastChar === ',') {
+                msPerWord *= 1.5;
             }
             
-            document.getElementById('display').innerText = currentWord;
+            // Inyectar HTML con la letra pivote resaltada
+            displayEl.innerHTML = formatWordRSVP(currentWord);
             currentIndex++;
             
             timer = setTimeout(play, msPerWord);
@@ -141,29 +261,32 @@
         function pause() {
             isPlaying = false;
             clearTimeout(timer);
+            displayEl.classList.add('paused'); // Feedback visual de pausa
         }
 
         function stop() {
             pause();
-            document.getElementById('setup').style.display = 'flex';
-            document.getElementById('display').style.display = 'none';
-            document.getElementById('display').innerText = '';
+            setupEl.style.display = 'flex';
+            displayEl.style.display = 'none';
+            displayEl.innerHTML = '';
+            displayEl.classList.remove('paused');
         }
 
-        const displayArea = document.getElementById('display');
-        
-        displayArea.addEventListener('click', (e) => {
-            // Evitar que el click simple interfiera con el doble click
+        // Gestión de eventos para la pantalla de lectura
+        displayEl.addEventListener('click', (e) => {
+            // Discriminación precisa entre clic y doble clic
             if (e.detail === 1) {
-                setTimeout(() => {
-                    if (isPlaying) pause();
-                    else play();
-                }, 200);
+                clickTimer = setTimeout(() => {
+                    if (isPlaying) {
+                        pause();
+                    } else {
+                        play();
+                    }
+                }, 250); // 250ms es el tiempo estándar para esperar el segundo clic
+            } else if (e.detail === 2) {
+                clearTimeout(clickTimer);
+                stop();
             }
-        });
-
-        displayArea.addEventListener('dblclick', () => {
-            stop();
         });
     </script>
 </body>
